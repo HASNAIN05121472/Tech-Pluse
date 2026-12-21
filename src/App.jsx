@@ -6,6 +6,8 @@ import About from "./components/pages/About";
 import Contact from "./components/pages/Contact";
 import Login from "./components/pages/Login";
 import Register from "./components/pages/Register";
+import ResetPassword from "./components/pages/ResetPassword";
+import Account from "./components/pages/Account";
 import "./App.css";
 
 const PAGE_TITLES = {
@@ -15,6 +17,8 @@ const PAGE_TITLES = {
   "/contact": "TechPulse | Contact Us - Get in Touch",
   "/login": "TechPulse | Sign In - Account Access",
   "/register": "TechPulse | Sign Up - Create Account",
+  "/reset-password": "TechPulse | Reset Password",
+  "/account": "TechPulse | My Account - Settings",
 };
 
 const App = () => {
@@ -34,6 +38,8 @@ const App = () => {
         <Route path="/contact" element={<Contact />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/account" element={<Account />} />
         <Route path="*" element={<Home />} />
       </Routes>
     </>

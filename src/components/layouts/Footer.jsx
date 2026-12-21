@@ -1,6 +1,9 @@
 import { Link } from "react-router-dom";
+import { useAuth } from "../../context/authContext.js";
 
 const Footer = () => {
+  const { user, logout } = useAuth();
+
   return (
     <footer className="bg-gray-900 text-gray-400 py-10 border-t border-gray-800 mt-auto">
       <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
@@ -38,16 +41,53 @@ const Footer = () => {
         <div>
           <h5 className="text-white font-semibold mb-2">Account</h5>
           <ul className="space-y-1">
-            <li>
-              <Link to="/login" className="hover:text-white hover:underline">
-                Sign In
-              </Link>
-            </li>
-            <li>
-              <Link to="/register" className="hover:text-white hover:underline">
-                Sign Up
-              </Link>
-            </li>
+            {user ? (
+              <>
+                <li>
+                  <Link to="/account" className="hover:text-white hover:underline">
+                    My Account
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/reset-password"
+                    className="hover:text-white hover:underline"
+                  >
+                    Reset Password
+                  </Link>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => logout()}
+                    className="hover:text-white hover:underline"
+                  >
+                    Sign Out
+                  </button>
+                </li>
+              </>
+            ) : (
+              <>
+                <li>
+                  <Link to="/login" className="hover:text-white hover:underline">
+                    Sign In
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/register" className="hover:text-white hover:underline">
+                    Sign Up
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/reset-password"
+                    className="hover:text-white hover:underline"
+                  >
+                    Reset Password
+                  </Link>
+                </li>
+              </>
+            )}
           </ul>
         </div>
       </div>
