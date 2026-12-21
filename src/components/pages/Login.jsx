@@ -2,8 +2,29 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getAuthErrorMessage, useAuth } from "../../context/authContext.js";
 
+const GoogleIcon = () => (
+  <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+    />
+  </svg>
+);
+
 const Login = () => {
-  const { user, loading, login, logout } = useAuth();
+  const { user, loading, login, loginWithGoogle, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -12,10 +33,12 @@ const Login = () => {
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   const noticeMessage = location.state?.message || "";
   const redirectTarget = location.state?.from || "/account";
+  const busy = submitting || googleSubmitting;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -29,6 +52,20 @@ const Login = () => {
       setError(getAuthErrorMessage(err));
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError("");
+    setGoogleSubmitting(true);
+
+    try {
+      await loginWithGoogle(rememberMe);
+      navigate(redirectTarget, { replace: true });
+    } catch (err) {
+      setError(getAuthErrorMessage(err));
+    } finally {
+      setGoogleSubmitting(false);
     }
   };
 
@@ -49,7 +86,7 @@ const Login = () => {
     );
   }
 
-  if (user) {
+  if (user && !busy) {
     return (
       <main className="flex-grow flex items-center justify-center py-12 px-4">
         <article className="max-w-md w-full bg-white p-8 rounded-2xl border border-gray-200 shadow-sm space-y-6 text-center">
@@ -103,7 +140,7 @@ const Login = () => {
             Sign in to your account
           </h2>
           <p className="text-xs text-gray-500 mt-1">
-            Welcome back! Sign in with your Firebase email and password.
+            Sign in with Google or your email and password.
           </p>
         </header>
 
@@ -126,6 +163,28 @@ const Login = () => {
             {error}
           </div>
         )}
+
+        <button
+          type="button"
+          onClick={handleGoogleSignIn}
+          disabled={busy}
+          className="w-full py-2.5 px-4 border border-gray-300 rounded-lg text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 transition flex items-center justify-center gap-2.5 shadow-sm disabled:opacity-60"
+        >
+          <GoogleIcon />
+          <span>
+            {googleSubmitting ? "Signing in with Google..." : "Continue with Google"}
+          </span>
+        </button>
+
+        <div
+          className="relative flex items-center justify-center"
+          aria-hidden="true"
+        >
+          <div className="border-t border-gray-200 w-full" />
+          <span className="bg-white px-3 text-xs text-gray-400 uppercase absolute">
+            Or with email
+          </span>
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4" aria-label="Sign in form">
           <div>
@@ -198,7 +257,7 @@ const Login = () => {
 
           <button
             type="submit"
-            disabled={submitting}
+            disabled={busy}
             className="w-full py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700 transition shadow-md flex items-center justify-center gap-2 disabled:opacity-70"
           >
             {submitting ? (

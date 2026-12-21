@@ -25,12 +25,22 @@ const AUTH_ERROR_MESSAGES = {
   "auth/too-many-requests":
     "Too many attempts. Please wait a few minutes and try again.",
   "auth/requires-recent-login":
-    "For your security, please re-enter your password to complete this action.",
+    "For your security, please verify your identity again to complete this action.",
   "auth/user-disabled": "This account has been disabled.",
   "auth/operation-not-allowed":
-    "Email/Password authentication is not enabled in Firebase Console yet.",
+    "This sign-in method is not enabled in Firebase Console yet.",
   "auth/network-request-failed":
     "Network error. Please check your internet connection and try again.",
+  "auth/popup-closed-by-user":
+    "Google sign-in popup was closed before completing sign-in.",
+  "auth/cancelled-popup-request":
+    "Sign-in popup was cancelled. Please try again.",
+  "auth/popup-blocked":
+    "Sign-in popup was blocked by your browser. Please allow popups for this site and try again.",
+  "auth/unauthorized-domain":
+    "This domain is not authorized for Google Sign-In. Add it in Firebase Console > Authentication > Settings > Authorized domains.",
+  "auth/account-exists-with-different-credential":
+    "An account already exists with this email using a different sign-in method.",
 };
 
 export const getAuthErrorMessage = (error) => {

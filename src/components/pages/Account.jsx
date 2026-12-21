@@ -2,6 +2,11 @@ import { useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { getAuthErrorMessage, useAuth } from "../../context/authContext.js";
 
+const PROVIDER_LABELS = {
+  password: "Email / Password",
+  "google.com": "Google",
+};
+
 const formatTimestamp = (value) => {
   if (!value) return "Unavailable";
   const date = new Date(value);
@@ -13,6 +18,7 @@ const Account = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState("");
   const [resetting, setResetting] = useState(false);
   const [resetStatus, setResetStatus] = useState(null);
 
@@ -40,6 +46,15 @@ const Account = () => {
     }
     return <Navigate to="/login" replace state={{ from: "/account" }} />;
   }
+
+  const providerIds = user.providerData.map((provider) => provider.providerId);
+  const hasPasswordProvider = providerIds.includes("password");
+  const hasGoogleProvider = providerIds.includes("google.com");
+  const providerDisplay =
+    providerIds
+      .map((id) => PROVIDER_LABELS[id] || id)
+      .filter((value, index, list) => list.indexOf(value) === index)
+      .join(", ") || "Firebase Auth";
 
   const displayInitial = (user.displayName || user.email || "U")
     .trim()
@@ -83,7 +98,7 @@ const Account = () => {
     event.preventDefault();
     setDeleteError("");
 
-    if (!deletePassword) {
+    if (hasPasswordProvider && !deletePassword) {
       setDeleteError("Please enter your current password to confirm deletion.");
       return;
     }
@@ -97,7 +112,7 @@ const Account = () => {
     setDeletedMessageSent(true);
 
     try {
-      await deleteAccount(deletePassword);
+      await deleteAccount(hasPasswordProvider ? deletePassword : "");
       navigate("/login", {
         replace: true,
         state: {
@@ -140,9 +155,19 @@ const Account = () => {
         >
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-100 pb-6">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-indigo-600 text-white font-bold text-lg flex items-center justify-center shrink-0">
-                {displayInitial}
-              </div>
+              {user.photoURL && failedAvatarUrl !== user.photoURL ? (
+                <img
+                  src={user.photoURL}
+                  alt={user.displayName || "User avatar"}
+                  referrerPolicy="no-referrer"
+                  onError={() => setFailedAvatarUrl(user.photoURL)}
+                  className="w-12 h-12 rounded-full object-cover border border-gray-200 shrink-0"
+                />
+              ) : (
+                <div className="w-12 h-12 rounded-full bg-indigo-600 text-white font-bold text-lg flex items-center justify-center shrink-0">
+                  {displayInitial}
+                </div>
+              )}
               <div className="min-w-0">
                 <h1
                   id="account-heading"
@@ -167,7 +192,7 @@ const Account = () => {
               <dt className="text-xs font-semibold text-gray-500 uppercase">
                 Auth Provider
               </dt>
-              <dd className="mt-1 font-medium text-gray-900">Email / Password</dd>
+              <dd className="mt-1 font-medium text-gray-900">{providerDisplay}</dd>
             </div>
             <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
               <dt className="text-xs font-semibold text-gray-500 uppercase">
@@ -208,10 +233,17 @@ const Account = () => {
             >
               Reset Password
             </h2>
-            <p className="text-xs text-gray-500 mt-1">
-              Send a real Firebase password reset link to{" "}
-              <span className="font-semibold text-gray-700">{user.email}</span>.
-            </p>
+            {hasPasswordProvider ? (
+              <p className="text-xs text-gray-500 mt-1">
+                Send a real Firebase password reset link to{" "}
+                <span className="font-semibold text-gray-700">{user.email}</span>.
+              </p>
+            ) : (
+              <p className="text-xs text-gray-500 mt-1">
+                Your account signs in with Google, so your password is managed
+                directly through your Google Account.
+              </p>
+            )}
           </div>
 
           {resetStatus && (
@@ -228,23 +260,34 @@ const Account = () => {
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={handleSendPasswordReset}
-              disabled={resetting}
-              className="px-4 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700 transition shadow-sm disabled:opacity-70"
+          {hasPasswordProvider ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleSendPasswordReset}
+                disabled={resetting}
+                className="px-4 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700 transition shadow-sm disabled:opacity-70"
+              >
+                {resetting ? "Sending Reset Email..." : "Send Password Reset Email"}
+              </button>
+              <Link
+                to="/reset-password"
+                state={{ email: user.email }}
+                className="text-xs font-semibold text-indigo-600 hover:underline"
+              >
+                Open Reset Password Page
+              </Link>
+            </div>
+          ) : (
+            <a
+              href="https://myaccount.google.com/security"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-block px-4 py-2.5 border border-gray-300 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-50 transition"
             >
-              {resetting ? "Sending Reset Email..." : "Send Password Reset Email"}
-            </button>
-            <Link
-              to="/reset-password"
-              state={{ email: user.email }}
-              className="text-xs font-semibold text-indigo-600 hover:underline"
-            >
-              Open Reset Password Page
-            </Link>
-          </div>
+              Manage Google Account Security
+            </a>
+          )}
         </section>
 
         {/* Danger Zone: Delete Account */}
@@ -260,8 +303,11 @@ const Account = () => {
               Delete Account
             </h2>
             <p className="text-xs text-gray-600 mt-1">
-              Permanently remove your account from Firebase Authentication. For
-              security, re-enter your current password to verify your identity.
+              {hasPasswordProvider
+                ? "Permanently remove your account from Firebase Authentication. For security, re-enter your current password to verify your identity."
+                : hasGoogleProvider
+                  ? "Permanently remove your account from Firebase Authentication. A Google sign-in popup will open to verify your identity before deletion."
+                  : "Permanently remove your account from Firebase Authentication. This action cannot be undone."}
             </p>
           </div>
 
@@ -280,36 +326,38 @@ const Account = () => {
             className="space-y-4"
             aria-label="Delete account form"
           >
-            <div>
-              <label
-                htmlFor="delete-current-password"
-                className="block text-xs font-semibold text-gray-700 mb-1"
-              >
-                Current Password
-              </label>
-              <div className="relative">
-                <input
-                  type={showDeletePassword ? "text" : "password"}
-                  id="delete-current-password"
-                  required
-                  value={deletePassword}
-                  onChange={(e) => setDeletePassword(e.target.value)}
-                  placeholder="Enter your password to confirm"
-                  autoComplete="current-password"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-red-500 focus:outline-none transition pr-16"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowDeletePassword((prev) => !prev)}
-                  aria-label={
-                    showDeletePassword ? "Hide password" : "Show password"
-                  }
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none text-xs font-medium"
+            {hasPasswordProvider && (
+              <div>
+                <label
+                  htmlFor="delete-current-password"
+                  className="block text-xs font-semibold text-gray-700 mb-1"
                 >
-                  {showDeletePassword ? "Hide" : "Show"}
-                </button>
+                  Current Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showDeletePassword ? "text" : "password"}
+                    id="delete-current-password"
+                    required
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    placeholder="Enter your password to confirm"
+                    autoComplete="current-password"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-red-500 focus:outline-none transition pr-16"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowDeletePassword((prev) => !prev)}
+                    aria-label={
+                      showDeletePassword ? "Hide password" : "Show password"
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none text-xs font-medium"
+                  >
+                    {showDeletePassword ? "Hide" : "Show"}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
             <label className="flex items-start gap-2 text-xs text-gray-700 cursor-pointer">
               <input
@@ -327,10 +375,18 @@ const Account = () => {
 
             <button
               type="submit"
-              disabled={deleting || !deletePassword || !confirmDelete}
+              disabled={
+                deleting ||
+                !confirmDelete ||
+                (hasPasswordProvider && !deletePassword)
+              }
               className="px-5 py-2.5 bg-red-600 text-white text-sm font-semibold rounded-lg hover:bg-red-700 transition shadow-sm disabled:opacity-50"
             >
-              {deleting ? "Deleting Account..." : "Delete Account Permanently"}
+              {deleting
+                ? "Deleting Account..."
+                : hasPasswordProvider
+                  ? "Delete Account Permanently"
+                  : "Verify with Google & Delete Account"}
             </button>
           </form>
         </section>
