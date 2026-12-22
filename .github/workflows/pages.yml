@@ -30,6 +30,14 @@ jobs:
         run: npm install
 
       - name: Build production bundle
+        env:
+          VITE_PUBLIC_APIKEY: ${{ secrets.VITE_PUBLIC_APIKEY }}
+          VITE_PUBLIC_AUTHDOMAIN: ${{ secrets.VITE_PUBLIC_AUTHDOMAIN }}
+          VITE_PUBLIC_PROJECTID: ${{ secrets.VITE_PUBLIC_PROJECTID }}
+          VITE_PUBLIC_STORAGEBUCKET: ${{ secrets.VITE_PUBLIC_STORAGEBUCKET }}
+          VITE_PUBLIC_MESSAGINGSENDERID: ${{ secrets.VITE_PUBLIC_MESSAGINGSENDERID }}
+          VITE_PUBLIC_APPID: ${{ secrets.VITE_PUBLIC_APPID }}
+          VITE_PUBLIC_MEASUREMENTID: ${{ secrets.VITE_PUBLIC_MEASUREMENTID }}
         run: npm run build
 
       - name: Add SPA 404 fallback for React Router

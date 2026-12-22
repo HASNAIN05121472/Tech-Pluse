@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { getAuthErrorMessage, useAuth } from "../../context/authContext.js";
 
 const PROVIDER_LABELS = {
@@ -14,8 +14,7 @@ const formatTimestamp = (value) => {
 };
 
 const Account = () => {
-  const { user, loading, logout, resetPassword, deleteAccount } = useAuth();
-  const navigate = useNavigate();
+  const { user, userProfile, logout, resetPassword, deleteAccount } = useAuth();
   const location = useLocation();
 
   const [failedAvatarUrl, setFailedAvatarUrl] = useState("");
@@ -26,25 +25,13 @@ const Account = () => {
   const [showDeletePassword, setShowDeletePassword] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [deletedMessageSent, setDeletedMessageSent] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [logoutError, setLogoutError] = useState("");
 
   const noticeMessage = location.state?.message || "";
 
-  if (loading) {
-    return (
-      <main className="flex-grow flex items-center justify-center py-12 px-4">
-        <p className="text-sm text-gray-500">Loading your account...</p>
-      </main>
-    );
-  }
-
   if (!user) {
-    if (deletedMessageSent) {
-      return null;
-    }
-    return <Navigate to="/login" replace state={{ from: "/account" }} />;
+    return null;
   }
 
   const providerIds = user.providerData.map((provider) => provider.providerId);
@@ -65,10 +52,6 @@ const Account = () => {
     setLogoutError("");
     try {
       await logout();
-      navigate("/login", {
-        replace: true,
-        state: { message: "You have been signed out." },
-      });
     } catch (err) {
       setLogoutError(getAuthErrorMessage(err));
     }
@@ -109,18 +92,10 @@ const Account = () => {
     }
 
     setDeleting(true);
-    setDeletedMessageSent(true);
 
     try {
       await deleteAccount(hasPasswordProvider ? deletePassword : "");
-      navigate("/login", {
-        replace: true,
-        state: {
-          message: "Your account has been permanently deleted from Firebase.",
-        },
-      });
     } catch (err) {
-      setDeletedMessageSent(false);
       setDeleteError(getAuthErrorMessage(err));
       setDeleting(false);
     }
@@ -188,6 +163,30 @@ const Account = () => {
           </div>
 
           <dl className="grid sm:grid-cols-2 gap-4 text-sm">
+            <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+              <dt className="text-xs font-semibold text-gray-500 uppercase">
+                First Name
+              </dt>
+              <dd className="mt-1 font-medium text-gray-900">
+                {userProfile?.firstName || "Not set"}
+              </dd>
+            </div>
+            <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+              <dt className="text-xs font-semibold text-gray-500 uppercase">
+                Last Name
+              </dt>
+              <dd className="mt-1 font-medium text-gray-900">
+                {userProfile?.lastName || "Not set"}
+              </dd>
+            </div>
+            <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
+              <dt className="text-xs font-semibold text-gray-500 uppercase">
+                Age
+              </dt>
+              <dd className="mt-1 font-medium text-gray-900">
+                {userProfile?.age ?? "Not set"}
+              </dd>
+            </div>
             <div className="p-3 bg-gray-50 rounded-lg border border-gray-100">
               <dt className="text-xs font-semibold text-gray-500 uppercase">
                 Auth Provider

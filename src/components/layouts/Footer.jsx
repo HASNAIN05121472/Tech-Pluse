@@ -1,8 +1,16 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/authContext.js";
 
 const Footer = () => {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSignOut = async () => {
+    await logout();
+    navigate("/login", {
+      state: { message: "You have been signed out." },
+    });
+  };
 
   return (
     <footer className="bg-gray-900 text-gray-400 py-10 border-t border-gray-800 mt-auto">
@@ -59,7 +67,7 @@ const Footer = () => {
                 <li>
                   <button
                     type="button"
-                    onClick={() => logout()}
+                    onClick={handleSignOut}
                     className="hover:text-white hover:underline"
                   >
                     Sign Out

@@ -8,8 +8,10 @@ import Faq from "../views/home/Faq";
 import CtaBanner from "../views/home/CtaBanner";
 
 const Home = () => {
+  
   return (
     <main className="flex-grow">
+    
       <Hero />
       <TechStack />
       <Stats />

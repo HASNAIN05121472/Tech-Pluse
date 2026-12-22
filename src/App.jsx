@@ -8,6 +8,7 @@ import Login from "./components/pages/Login";
 import Register from "./components/pages/Register";
 import ResetPassword from "./components/pages/ResetPassword";
 import Account from "./components/pages/Account";
+import ProtectedRoute from "./components/routes/ProtectedRoute";
 import "./App.css";
 
 const PAGE_TITLES = {
@@ -32,14 +33,20 @@ const App = () => {
   return (
     <>
       <Routes>
+        {/* Public routes */}
         <Route path="/" element={<Home />} />
-        <Route path="/workspace" element={<Workspace />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/contact" element={<Contact />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="/account" element={<Account />} />
+
+        {/* Protected routes (accessible only after Sign In / Sign Up) */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/workspace" element={<Workspace />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/account" element={<Account />} />
+        </Route>
+
         <Route path="*" element={<Home />} />
       </Routes>
     </>

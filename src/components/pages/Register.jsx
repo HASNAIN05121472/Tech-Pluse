@@ -1,6 +1,13 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getAuthErrorMessage, useAuth } from "../../context/authContext.js";
+
+const PROTECTED_PAGE_NAMES = {
+  "/workspace": "Workspace",
+  "/about": "About",
+  "/contact": "Contact",
+  "/account": "Account Settings",
+};
 
 const GoogleIcon = () => (
   <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
@@ -55,8 +62,11 @@ const getPasswordStrength = (value) => {
 const Register = () => {
   const { user, loading, register, loginWithGoogle, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [age, setAge] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -67,6 +77,11 @@ const Register = () => {
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  const authRequired = Boolean(location.state?.authRequired);
+  const requestedFrom = location.state?.from || "";
+  const redirectTarget = requestedFrom || "/account";
+  const requestedPageName =
+    PROTECTED_PAGE_NAMES[requestedFrom.split(/[?#]/)[0]] || "that page";
   const strength = getPasswordStrength(password);
   const busy = submitting || googleSubmitting;
 
@@ -74,8 +89,19 @@ const Register = () => {
     event.preventDefault();
     setError("");
 
-    if (!name.trim()) {
-      setError("Please enter your full name.");
+    if (!firstName.trim()) {
+      setError("Please enter your first name.");
+      return;
+    }
+
+    if (!lastName.trim()) {
+      setError("Please enter your last name.");
+      return;
+    }
+
+    const parsedAge = Number(age);
+    if (!age.trim() || !Number.isInteger(parsedAge) || parsedAge < 1 || parsedAge > 120) {
+      setError("Please enter a valid age between 1 and 120.");
       return;
     }
 
@@ -92,12 +118,13 @@ const Register = () => {
     setSubmitting(true);
 
     try {
-      await register({ name, email, password });
-      navigate("/account", {
+      await register({ firstName, lastName, age: parsedAge, email, password });
+      navigate(redirectTarget, {
         replace: true,
-        state: {
-          message: "Account created successfully! Welcome to TechPulse.",
-        },
+        state:
+          redirectTarget === "/account"
+            ? { message: "Account created successfully! Welcome to TechPulse." }
+            : undefined,
       });
     } catch (err) {
       setError(getAuthErrorMessage(err));
@@ -112,11 +139,15 @@ const Register = () => {
 
     try {
       await loginWithGoogle(true);
-      navigate("/account", {
+      navigate(redirectTarget, {
         replace: true,
-        state: {
-          message: "Signed in with Google successfully! Welcome to TechPulse.",
-        },
+        state:
+          redirectTarget === "/account"
+            ? {
+                message:
+                  "Signed in with Google successfully! Welcome to TechPulse.",
+              }
+            : undefined,
       });
     } catch (err) {
       setError(getAuthErrorMessage(err));
@@ -129,6 +160,10 @@ const Register = () => {
     setError("");
     try {
       await logout();
+      navigate("/login", {
+        replace: true,
+        state: { message: "You have been signed out." },
+      });
     } catch (err) {
       setError(getAuthErrorMessage(err));
     }
@@ -201,6 +236,24 @@ const Register = () => {
           </p>
         </header>
 
+        {authRequired && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="p-3 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"
+          >
+            Create an account or{" "}
+            <Link
+              to="/login"
+              state={{ from: requestedFrom, authRequired: true }}
+              className="underline font-bold hover:text-amber-900"
+            >
+              sign in
+            </Link>{" "}
+            to access {requestedPageName}.
+          </div>
+        )}
+
         {error && (
           <div
             role="alert"
@@ -244,21 +297,63 @@ const Register = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4" aria-label="Sign up form">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="signup-first-name"
+                className="block text-xs font-semibold text-gray-700 mb-1"
+              >
+                First Name
+              </label>
+              <input
+                type="text"
+                id="signup-first-name"
+                required
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                placeholder="Jane"
+                autoComplete="given-name"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none transition"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="signup-last-name"
+                className="block text-xs font-semibold text-gray-700 mb-1"
+              >
+                Last Name
+              </label>
+              <input
+                type="text"
+                id="signup-last-name"
+                required
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                placeholder="Doe"
+                autoComplete="family-name"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none transition"
+              />
+            </div>
+          </div>
+
           <div>
             <label
-              htmlFor="signup-name"
+              htmlFor="signup-age"
               className="block text-xs font-semibold text-gray-700 mb-1"
             >
-              Full Name
+              Age
             </label>
             <input
-              type="text"
-              id="signup-name"
+              type="number"
+              id="signup-age"
               required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Jane Doe"
-              autoComplete="name"
+              min={1}
+              max={120}
+              step={1}
+              value={age}
+              onChange={(e) => setAge(e.target.value)}
+              placeholder="e.g. 21"
               className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none transition"
             />
           </div>
@@ -407,7 +502,15 @@ const Register = () => {
 
         <footer className="text-center text-xs text-gray-600 pt-2 border-t border-gray-100">
           Already registered?{" "}
-          <Link to="/login" className="text-indigo-600 font-bold hover:underline">
+          <Link
+            to="/login"
+            state={
+              requestedFrom
+                ? { from: requestedFrom, authRequired }
+                : undefined
+            }
+            className="text-indigo-600 font-bold hover:underline"
+          >
             Sign In here
           </Link>
         </footer>

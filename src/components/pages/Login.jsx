@@ -1,6 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getAuthErrorMessage, useAuth } from "../../context/authContext.js";
+
+const PROTECTED_PAGE_NAMES = {
+  "/workspace": "Workspace",
+  "/about": "About",
+  "/contact": "Contact",
+  "/account": "Account Settings",
+};
 
 const GoogleIcon = () => (
   <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
@@ -24,7 +31,15 @@ const GoogleIcon = () => (
 );
 
 const Login = () => {
-  const { user, loading, login, loginWithGoogle, logout } = useAuth();
+  const {
+    user,
+    loading,
+    authNotice,
+    clearAuthNotice,
+    login,
+    loginWithGoogle,
+    logout,
+  } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -36,8 +51,18 @@ const Login = () => {
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (authNotice) {
+      clearAuthNotice();
+    }
+  }, [authNotice, clearAuthNotice]);
+
   const noticeMessage = location.state?.message || "";
-  const redirectTarget = location.state?.from || "/account";
+  const authRequired = Boolean(location.state?.authRequired);
+  const requestedFrom = location.state?.from || "";
+  const redirectTarget = requestedFrom || "/account";
+  const requestedPageName =
+    PROTECTED_PAGE_NAMES[requestedFrom.split(/[?#]/)[0]] || "that page";
   const busy = submitting || googleSubmitting;
 
   const handleSubmit = async (event) => {
@@ -73,6 +98,10 @@ const Login = () => {
     setError("");
     try {
       await logout();
+      navigate("/login", {
+        replace: true,
+        state: { message: "You have been signed out." },
+      });
     } catch (err) {
       setError(getAuthErrorMessage(err));
     }
@@ -143,6 +172,24 @@ const Login = () => {
             Sign in with Google or your email and password.
           </p>
         </header>
+
+        {authRequired && !noticeMessage && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="p-3 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"
+          >
+            Please sign in or{" "}
+            <Link
+              to="/register"
+              state={{ from: requestedFrom, authRequired: true }}
+              className="underline font-bold hover:text-amber-900"
+            >
+              create an account
+            </Link>{" "}
+            to access {requestedPageName}.
+          </div>
+        )}
 
         {noticeMessage && (
           <div
@@ -291,7 +338,15 @@ const Login = () => {
 
         <footer className="text-center text-xs text-gray-600 pt-2 border-t border-gray-100">
           Don&apos;t have an account?{" "}
-          <Link to="/register" className="text-indigo-600 font-bold hover:underline">
+          <Link
+            to="/register"
+            state={
+              requestedFrom
+                ? { from: requestedFrom, authRequired }
+                : undefined
+            }
+            className="text-indigo-600 font-bold hover:underline"
+          >
             Sign Up here
           </Link>
         </footer>
