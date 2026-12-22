@@ -8,7 +8,7 @@ const Testimonial = () => {
             &ldquo;TechPulse transformed how our team develops UI layouts. The components
             saved us weeks of repetitive styling.&rdquo;
           </blockquote>
-          <figcaption className="font-bold text-gray-900">Sarah Jenkins</figcaption>
+          <figcaption className="font-bold text-gray-900">Hasnain Naqvi</figcaption>
           <div className="text-xs text-gray-500">Lead Frontend Engineer</div>
         </figure>
       </div>
